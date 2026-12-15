@@ -235,48 +235,51 @@ export const PROJECT_CURATION: Record<string, ProjectCuration> = {
     title: 'DevChronicle',
     liveUrl: 'https://devchronicle-hugo.web.app',
     summary: {
-      en: 'Markdown journal in three repos: Angular client, Rust/Axum API on SQLite, and a Compose stack behind nginx.',
-      es: 'Diario en Markdown en tres repos: cliente Angular, API en Rust/Axum sobre SQLite y un stack Compose detrás de nginx.',
+      en: 'Technical journal in Angular 22 and Firebase (Spark plan), with a notebook look, a clearly labeled offline copy and an author Studio.',
+      es: 'Diario técnico en Angular 22 y Firebase (plan Spark), con diseño de libreta de apuntes, copia sin conexión señalada y un Estudio para el autor.',
     },
     description: {
-      es: 'Cliente Angular 22 para un diario en Markdown. La portada muestra una entrada destacada y un catálogo filtrable por etiquetas. /post/:slug mantiene una medida de 70 caracteres, carga Highlight.js de forma diferida y permite copiar bloques de código. El Markdown se compila en el navegador con marked, se sanea con DOMPurify y se renderiza con vistas diferidas. Si la API no responde, las mismas rutas leen public/content.',
+      en: 'Technical journal in Angular 22 with a notebook-style design, live on Firebase Hosting (Spark plan: Firestore, Google Auth and Hosting). The home page shows the latest entry, a tag cloud and the catalog; the reader keeps a comfortable measure, highlights code and lets you copy it. If Firestore is down, a static snapshot is served and clearly marked as offline, with its date and a retry button. Estudio (visible only to the author) edits Markdown, detects save conflicts and exports a backup. The whole interface is in Spanish, with end-to-end and accessibility tests and automatic deploys on GitHub Actions.',
+      es: 'Diario técnico en Angular 22 con diseño de libreta de apuntes, publicado en Firebase Hosting (plan Spark: Firestore, Auth con Google y Hosting). La portada muestra la entrada más reciente, una nube de etiquetas y el catálogo; el lector mantiene una medida cómoda de lectura, resalta el código y permite copiarlo. Si Firestore no responde, se sirve una copia estática claramente marcada como «sin conexión», con la fecha de la copia y un botón para reintentar. El Estudio (visible solo para el autor) edita en Markdown, detecta conflictos al guardar y exporta una copia de seguridad. Toda la interfaz está en español, con pruebas de punta a punta, revisión de accesibilidad y despliegue automático en GitHub Actions.',
     },
     caseStudy: {
       context: {
-        en: 'A personal technical journal used as a full-stack exercise: a static-friendly Angular client, a small typed API and a one-command local deployment.',
-        es: 'Un diario técnico personal usado como ejercicio full-stack: un cliente Angular que tolera ser estático, una API pequeña y tipada y un despliegue local de un solo comando.',
+        en: 'A personal technical journal that had to stay honest as a static site: readable typography, a public catalog, and an author desk that stays out of the way of the reader, all on the Firebase Spark plan.',
+        es: 'Un diario técnico personal que debía seguir siendo honesto como sitio estático: tipografía de lectura, un catálogo público y un escritorio de autor que no se interponga al lector, todo en el plan Spark de Firebase.',
       },
       built: {
         en: [
-          'Landing page with a featured entry and a tag-filterable catalog.',
-          'Article view with a 70-character measure, lazy-loaded Highlight.js and copy buttons on code fences.',
-          'Rust Axum API on SQLite: public reads, Bearer-token writes, hidden drafts and validated slugs.',
-          'Compose stack: nginx serves the Angular build and proxies /api/ on the same origin.',
+          'Notebook-style interface (ruled sheet, margin, tabs and sticky notes) with a dark “night notebook” mode and WCAG AA contrast.',
+          'Home page with the latest entry, a collapsible tag cloud and a filterable catalog; article reader with lazy syntax highlighting and copy buttons.',
+          'Estudio (author only): Markdown editor, optimistic concurrency with a conflict dialog, and one-click backup export.',
+          'When Firestore is down, a build-time snapshot at /offline/journal.json is shown under a clear “you are reading offline” notice, with the snapshot date and a retry button.',
+          'End-to-end Playwright tests with axe, Firestore rules tests, and CI/CD on GitHub Actions (lint, tests, Hosting deploy, optional preview channels).',
         ],
         es: [
-          'Portada con una entrada destacada y un catálogo filtrable por etiquetas.',
-          'Vista de artículo con medida de 70 caracteres, Highlight.js diferido y botón para copiar bloques de código.',
-          'API en Rust con Axum sobre SQLite: lecturas públicas, escrituras con token Bearer, borradores ocultos y slugs validados.',
-          'Stack con Compose: nginx sirve el build de Angular y redirige /api/ en el mismo origen.',
+          'Interfaz de libreta de apuntes (hoja con renglones, margen, pestañas y notas adhesivas), con modo oscuro de «libreta nocturna» y contraste WCAG AA.',
+          'Portada con la entrada más reciente, una nube de etiquetas plegable y un catálogo filtrable; lector con resaltado diferido y botón para copiar el código.',
+          'Estudio (solo el autor): editor en Markdown, concurrencia optimista con diálogo de conflicto y exportación de copia de seguridad en un clic.',
+          'Si Firestore no responde, se muestra la copia generada en el build (/offline/journal.json) bajo el aviso «Estás leyendo sin conexión», con la fecha y un botón para reintentar.',
+          'Pruebas de punta a punta con Playwright y axe, pruebas de reglas de Firestore y CI/CD en GitHub Actions (lint, tests, despliegue a Hosting y canales de vista previa).',
         ],
       },
       decisions: {
         en: [
-          'Markdown compiled in the browser with marked and sanitized with DOMPurify.',
-          'When the API is down, the same routes read static files from public/content.',
-          'sqlx migrations embedded in the binary; a seed binary loads content once with ON CONFLICT DO NOTHING.',
-          'SQLite in a named volume: compose down keeps the journal, down -v deletes it.',
+          'Markdown is compiled in the browser with marked and sanitized with DOMPurify.',
+          'The offline snapshot is never silent: it is always labelled, can be stale, and a missing slug is never filled in from the copy.',
+          'Deploy-time import of the Markdown corpus is off by default, so Estudio edits are not overwritten. App Check is ready behind FIREBASE_APPCHECK_SITE_KEY.',
+          'Sibling repos (a Rust/Axum API and a Compose stack) remain as earlier exercises; the live site is the Firebase journal.',
         ],
         es: [
-          'Markdown compilado en el navegador con marked y saneado con DOMPurify.',
-          'Si la API no responde, las mismas rutas leen archivos estáticos de public/content.',
-          'Migraciones sqlx embebidas en el binario; un binario de seed carga el contenido una vez con ON CONFLICT DO NOTHING.',
-          'SQLite en un volumen con nombre: compose down conserva el diario y down -v lo borra.',
+          'El Markdown se compila en el navegador con marked y se sanea con DOMPurify.',
+          'La copia sin conexión nunca es silenciosa: siempre se señala, puede estar desactualizada, y una entrada inexistente no se rellena con la copia.',
+          'La importación del Markdown al desplegar está apagada por defecto, para no pisar lo editado en el Estudio. App Check queda listo detrás de FIREBASE_APPCHECK_SITE_KEY.',
+          'Los repos hermanos (una API en Rust/Axum y un stack con Compose) quedan como ejercicios anteriores; el sitio en vivo es el diario en Firebase.',
         ],
       },
       status: {
-        en: 'Live on Firebase Hosting (Firestore + Google Auth); also runs locally with Docker Compose.',
-        es: 'Publicado en Firebase Hosting (Firestore + Auth con Google); también corre en local con Docker Compose.',
+        en: 'Live on Firebase Hosting at https://devchronicle-hugo.web.app. Public repository. Interface in Spanish.',
+        es: 'Publicado en Firebase Hosting en https://devchronicle-hugo.web.app. Repositorio público. Interfaz en español.',
       },
     },
     related: [
@@ -284,8 +287,9 @@ export const PROJECT_CURATION: Record<string, ProjectCuration> = {
       { label: 'DevChronicle (Compose)', url: `${GH}/DevChronicle` },
     ],
     gallery: [
-      { src: '/img/projects/gallery-article-desktop', alt: { en: 'Article page served by the composed stack', es: 'Página de artículo servida por el stack de Compose' } },
-      { src: '/img/projects/gallery-landing-mobile', alt: { en: 'Landing page on a narrow viewport', es: 'Portada en una pantalla angosta' } },
+      { src: '/img/projects/gallery-article-desktop', alt: { en: 'Article reader in the notebook layout', es: 'Lector de un artículo con la libreta de apuntes' } },
+      { src: '/img/projects/gallery-landing-mobile', alt: { en: 'Home page on a narrow viewport', es: 'Portada en una pantalla angosta' } },
+      { src: '/img/projects/gallery-devchronicle-offline', alt: { en: 'Offline copy with the “you are reading offline” notice and retry button', es: 'Copia sin conexión, con el aviso «Estás leyendo sin conexión» y el botón para reintentar' } },
     ],
   },
 
@@ -637,7 +641,7 @@ export const PROJECT_CURATION: Record<string, ProjectCuration> = {
     featured: false,
     title: 'LinkShelf',
     githubUrl: `${GH}/LinkShelf`,
-    liveUrl: null, // not deployed yet (Firebase project linkshelf-hugo has no hosting)
+    liveUrl: 'https://linkshelf-hugo.web.app',
     summary: {
       en: 'Personal link manager with a browser extension: saves, cleans and deduplicates TLDR articles in one cloud library instead of browser bookmarks.',
       es: 'Gestor personal de enlaces con extensión de navegador: guarda, limpia y deduplica artículos de TLDR en una biblioteca en la nube en vez de los favoritos.',
@@ -676,8 +680,8 @@ export const PROJECT_CURATION: Record<string, ProjectCuration> = {
         ],
       },
       status: {
-        en: 'MVP running locally against the Firebase emulators; no public deployment yet. Open source. Interface in Spanish.',
-        es: 'MVP funcionando en local contra los emuladores de Firebase; todavía sin despliegue público. Código abierto. Interfaz en español.',
+        en: 'MVP live on Firebase Hosting (https://linkshelf-hugo.web.app) with demo mode in the browser and personal mode behind an allowlist. Open source. Interface in Spanish.',
+        es: 'MVP en Firebase Hosting (https://linkshelf-hugo.web.app), con modo demo en el navegador y modo personal con lista de acceso. Código abierto. Interfaz en español.',
       },
     },
   },
@@ -850,6 +854,324 @@ export const PROJECT_CURATION: Record<string, ProjectCuration> = {
       en: 'Interactive web app to create, preview and download custom Yu-Gi-Oh!-style cards. An editor groups core info, monster specs and visuals and text, while the card updates live with an immersive 3D flip effect; the finished card downloads as an image. Spanish/English interface, keyboard support (Tab focuses and flips the card) and no backend. Published on GitHub Pages; an Angular 22 rebuild with a migration tutorial is in review.',
       es: 'Aplicación web interactiva para crear, previsualizar y descargar cartas personalizadas estilo Yu-Gi-Oh!. Un editor agrupa información básica, datos de monstruo y visuales y texto, mientras la carta se actualiza en vivo con un efecto de giro 3D; la carta terminada se descarga como imagen. Interfaz en español e inglés, soporte de teclado (Tab enfoca y gira la carta) y sin backend. Publicada en GitHub Pages; una reconstrucción en Angular 22 con tutorial de migración está en revisión.',
     },
+  },
+
+  'a1000001-0000-4000-8000-000000000037': {
+    slug: 'onirifix',
+    cover: '/img/projects/onirifix',
+    featured: false,
+    title: 'OniriFix',
+    githubUrl: 'https://github.com/FeithNoir/OniriFix',
+    liveUrl: null,
+    summary: {
+      en: 'Offline deterministic editorial corrector for Spanish fiction: L1/L2/L3 rules, desktop GUI and CLI, PDF in and out.',
+      es: 'Corrector editorial offline y determinista para ficción en español: reglas L1/L2/L3, GUI de escritorio y CLI, PDF de entrada y salida.',
+    },
+    description: {
+      en: 'Desktop and CLI tool that reads Spanish fiction manuscripts (PDF or Markdown) and applies deterministic L1/L2/L3 rules for accents, dialogue dashes, punctuation and repeated paragraphs, while leaving creative choices to the author. Built with Python 3.11, PySide6 (TagFlow-like UI), Click/Rich and SQLite. Exports corrected manuscripts and reports as PDF. Fire-tested on a ~223,000-word novel: analysis in about 4 seconds.',
+      es: 'Corrector editorial offline para ficción en español. Lee manuscritos en PDF o Markdown, aplica reglas deterministas L1/L2/L3 (tildes, diálogos con raya, puntuación, repeticiones) y deja las decisiones creativas al autor. Interfaz de escritorio con PySide6 al estilo TagFlow, CLI con Click/Rich y exportación a PDF. Probado con una novela de unas 223.000 palabras: analiza en unos 4 segundos.',
+    },
+    caseStudy: {
+      context: {
+        en: 'Spanish fiction editing piles up mechanical work (accents, dialogue dashes, punctuation) that a writer should not have to hunt by hand before the creative pass.',
+        es: 'La edición de ficción en español acumula trabajo mecánico (tildes, rayas de diálogo, puntuación) que el autor no debería cazar a mano antes del pase creativo.',
+      },
+      built: {
+        en: [
+          'Rule engine with L1 (auto), L2 (assisted) and L3 (report-only) levels and per-finding accept/reject.',
+          'PySide6 desktop UI with progress, cancel, chapter jump and "safe L2" batch apply; Click/Rich CLI.',
+          'PDF/Markdown input and PDF report + corrected manuscript export; SQLite register for glossaries.',
+        ],
+        es: [
+          'Motor de reglas con niveles L1 (auto), L2 (asistido) y L3 (solo aviso) y aceptar/rechazar por hallazgo.',
+          'Interfaz de escritorio PySide6 con progreso, cancelar, salto a capítulo y lote «L2 seguras»; CLI Click/Rich.',
+          'Entrada PDF/Markdown y exportación de informe + manuscrito corregido en PDF; registro SQLite para glosarios.',
+        ],
+      },
+      decisions: {
+        en: [
+          'Deterministic rules only: no generative AI rewrites the prose.',
+          'Creative continuity, POV and sense-dependent tú/tu or por qué/porque stay with the author.',
+          'Manuscripts and editorial reports stay out of the public repo (.gitignore).',
+        ],
+        es: [
+          'Solo reglas deterministas: ninguna IA generativa reescribe la prosa.',
+          'La continuidad creativa, el punto de vista y tú/tu o por qué/porque según el sentido quedan en el autor.',
+          'Los manuscritos y los informes editoriales quedan fuera del repo público (.gitignore).',
+        ],
+      },
+      status: {
+        en: 'Completed MVP with desktop GUI, CLI and PDF export. Open source (MIT). No live web demo (desktop app).',
+        es: 'MVP completo con GUI de escritorio, CLI y exportación PDF. Código abierto (MIT). Sin demo web (app de escritorio).',
+      },
+    },
+  },
+
+  'a1000001-0000-4000-8000-000000000038': {
+    slug: 'bookpublisher',
+    cover: '/img/projects/bookpublisher',
+    featured: false,
+    title: 'BookPublisher',
+    githubUrl: 'https://github.com/FeithNoir/BookPublisher',
+    liveUrl: null,
+    summary: {
+      en: 'Local studio that turns PDF into Word or Markdown and exports long books to PDF with four typographic themes, chapter-parallel cache, progress and cancel.',
+      es: 'Estudio local de maquetación que convierte PDF a Word o Markdown y exporta libros largos a PDF con cuatro temas tipográficos, caché por capítulo, progreso y cancelación.',
+    },
+    description: {
+      en: 'Local layout studio for books, novels, guides and manuals. Imports a PDF and converts it to Markdown or Word, and exports Markdown, plain text or Word to print-quality PDF with the Códice, Novela clásica, Manual técnico and Sencillo themes. Angular 22 studio and a FastAPI + Typst + PyMuPDF engine. Export runs per chapter in parallel, with a cache, progress and cancel: a 683-page novel completes in about 1.9 s.',
+      es: 'Estudio local de maquetación de libros, novelas, guías y manuales. Importa un PDF y lo convierte a Markdown o Word, y exporta Markdown, texto plano o Word a PDF con los temas Códice, Novela clásica, Manual técnico y Sencillo. Interfaz en Angular 22 y motor FastAPI + Typst + PyMuPDF. La exportación corre por capítulos en paralelo, con caché, progreso y cancelación: una novela de 683 páginas sale en unos 1,9 s.',
+    },
+    caseStudy: {
+      context: {
+        en: 'Laying out a long novel, guide or manual as a print-quality PDF, or recovering an existing PDF as Markdown or Word, gets frustrating when export is slow and cannot be canceled.',
+        es: 'Maquetar una novela, guía o manual largo como PDF de imprenta, o recuperar un PDF existente como Markdown o Word, se vuelve frustrante si la exportación es lenta y no se puede cancelar.',
+      },
+      built: {
+        en: [
+          'PDF import to Markdown and Word that keeps titles, paragraphs, italics, bold, small caps, lists, tables, notes and images, and strips headers, footers, page numbers and broken hyphenation.',
+          'Four typographic themes (Códice, Novela clásica, Manual técnico, Sencillo) composed with Typst; also export to Word or Markdown.',
+          'Angular 22 studio and FastAPI engine; chapter-parallel export with cache, progress, remaining time and immediate cancel.',
+        ],
+        es: [
+          'Importación de PDF a Markdown y Word que conserva títulos, párrafos, cursivas, negritas, versalitas, listas, tablas, notas e imágenes, y quita cabeceras, pies, números de página y palabras partidas.',
+          'Cuatro temas tipográficos (Códice, Novela clásica, Manual técnico, Sencillo) compuestos con Typst; también exporta a Word o Markdown.',
+          'Estudio en Angular 22 y motor FastAPI; exportación por capítulos en paralelo, con caché, progreso, tiempo restante y cancelación inmediata.',
+        ],
+      },
+      decisions: {
+        en: [
+          'Everything is processed on the computer you run it on; nothing is uploaded to a server.',
+          'A per-chapter cache so a 683-page novel exports in about 1.9 s and a repeat takes about 0.2 s.',
+          'Public samples are public-domain or written for the project (Don Quijote); private manuscripts stay out of the repo.',
+        ],
+        es: [
+          'Todo se procesa en el equipo del usuario; nada se sube a un servidor.',
+          'Caché por capítulo: una novela de 683 páginas se exporta en unos 1,9 s y repetir tarda unos 0,2 s.',
+          'Las muestras públicas son de dominio público o escritas para el proyecto (Don Quijote); los manuscritos privados quedan fuera del repo.',
+        ],
+      },
+      status: {
+        en: 'Completed local studio with PDF import and PDF/Word/Markdown export. Open source (MIT). No live web demo (runs locally).',
+        es: 'Estudio local completo, con importación de PDF y exportación a PDF, Word o Markdown. Código abierto (MIT). Sin demo web (corre en local).',
+      },
+    },
+  },
+
+  'a1000001-0000-4000-8000-000000000039': {
+    slug: 'epibio',
+    cover: '/img/projects/epibio',
+    featured: false,
+    title: 'EpiBio',
+    githubUrl: `${GH}/EpiBio`,
+    liveUrl: null,
+    summary: {
+      en: 'Reproducible Python pipeline that compares 16S microbial communities on corroded seafloor steel and surrounding sediment, using public MGnify and ENA data.',
+      es: 'Pipeline reproducible en Python que compara comunidades microbianas 16S del acero corroído en el fondo marino y del sedimento, con datos públicos de MGnify y la ENA.',
+    },
+    description: {
+      en: 'Python pipeline that downloads the MGnify SSU table and the ENA amplicon metadata without an API key, groups reads by genus, computes relative abundances and applies rarefaction, alpha and beta diversity (Bray-Curtis), PCoA and PERMANOVA with scikit-bio. It writes interactive plotly HTML charts and a console summary. Based on Rajala et al. (Microbiome, 2022) on sulfate-dependent corrosion of mild steel in the deep sea. Fixed seed and 8 pytest tests.',
+      es: 'Pipeline en Python que descarga sin clave la tabla SSU de MGnify y los metadatos de amplicón de la ENA, agrupa por género, calcula abundancias relativas y aplica rarefacción, diversidad alfa y beta (Bray-Curtis), PCoA y PERMANOVA con scikit-bio. Genera gráficas HTML interactivas con plotly y un resumen en consola. Parte del estudio de Rajala et al. (Microbiome, 2022) sobre la corrosión del acero en el mar profundo. Semilla fija y 8 pruebas con pytest.',
+    },
+    caseStudy: {
+      context: {
+        en: 'Comparing the microbiome of corroded steel chains with the sediment around them usually means a pile of one-off notebooks. The goal was a pipeline anyone can rerun from public data and check against the published report.',
+        es: 'Comparar el microbioma de cadenas de acero corroídas con el sedimento que las rodea suele terminar en una pila de notebooks sueltos. La meta fue un pipeline que cualquiera pueda repetir con datos públicos y contrastar con el informe publicado.',
+      },
+      built: {
+        en: [
+          'Download of the MGnify SSU table and ENA metadata with httpx, no account or key required.',
+          'Lineage parsing, genus grouping and relative abundances with pandas.',
+          'Rarefaction, alpha diversity, Bray-Curtis, PCoA and PERMANOVA with scikit-bio; interactive plotly charts and a console summary.',
+        ],
+        es: [
+          'Descarga de la tabla SSU de MGnify y de los metadatos de la ENA con httpx, sin cuenta ni clave.',
+          'Partición del linaje taxonómico, agrupación por género y abundancias relativas con pandas.',
+          'Rarefacción, diversidad alfa, Bray-Curtis, PCoA y PERMANOVA con scikit-bio; gráficas interactivas con plotly y resumen en consola.',
+        ],
+      },
+      decisions: {
+        en: [
+          'One module per responsibility (download, taxonomy, diversity, charts, report) and pure functions, so each step can be tested on its own.',
+          'Fixed seed (SEMILLA = 42) and a DESCARGAS.txt log so a run can be reproduced.',
+          'The data belongs to EMBL-EBI and the study authors: the repo cites it and keeps the downloaded files out of git.',
+        ],
+        es: [
+          'Un módulo por responsabilidad (descarga, taxonomía, diversidad, gráficas, reporte) y funciones puras, para probar cada paso por separado.',
+          'Semilla fija (SEMILLA = 42) y bitácora DESCARGAS.txt para poder repetir una corrida.',
+          'Los datos son de EMBL-EBI y de los autores del estudio: el repo los cita y deja los archivos descargados fuera de git.',
+        ],
+      },
+      status: {
+        en: 'Completed first version (0.1.0) with a verified end-to-end run: Desulfovibrio dominates the chains and PC1 (about 64.7 %) separates sediment from chain samples. Open source (MIT). No live web demo (runs locally).',
+        es: 'Primera versión (0.1.0) completa, con una corrida de punta a punta verificada: Desulfovibrio domina en las cadenas y PC1 (cerca del 64,7 %) separa el sedimento de las cadenas. Código abierto (MIT). Sin demo web (corre en local).',
+      },
+    },
+    related: [
+      {
+        label: 'DevChronicle: comparar comunidades microbianas con pandas y scikit-bio',
+        url: 'https://devchronicle-hugo.web.app/post/comparar-comunidades-microbianas-acero-corroido-sedimento-pandas-scikit-bio',
+      },
+    ],
+  },
+
+  'a1000001-0000-4000-8000-000000000040': {
+    slug: 'atelier-criollo',
+    cover: '/img/projects/atelier-criollo',
+    featured: false,
+    title: 'Atelier Criollo',
+    githubUrl: null, // private repository (FeithNoir/Atelier-Criollo): demo only
+    liveUrl: 'https://ateliercriollo.vercel.app/',
+    summary: {
+      en: 'Local-first 3D floor planner and interior editor with a Colombian Criollo Art Deco look: 2D blueprint plus cel-shaded 3D view, themed interiors and multi-room floors.',
+      es: 'Planificador de planos e interiores 3D local-first con estética Art Déco criolla colombiana: plano 2D y vista 3D cel-shaded, interiores temáticos y pisos con varias habitaciones.',
+    },
+    description: {
+      en: 'Browser floor planner and interior editor that keeps everything on your device. Walls, furniture, glass, plants, décor and lights are edited in a 2D blueprint and in a WebGL 3D view with stylized cel-shaded rendering. It has themed interior templates (Café, Salón, Botanical, Atelier), multi-room floors with stairs, procedural materials, day and night lighting, and local drafts and named projects in IndexedDB with JSON import and export. An MCP surface over HTTP and stdio lets external clients inspect and change the scene. React, Three.js and Zustand, with an Express server.',
+      es: 'Planificador de planos e interiores en el navegador que guarda todo en el equipo. Muros, muebles, vidrios, plantas, decoración y luces se editan en un plano 2D y en una vista 3D con WebGL y render cel-shaded estilizado. Incluye plantillas de interiores temáticas (Café, Salón, Botánico, Atelier), pisos con varias habitaciones y escaleras, materiales procedurales, luz de día y de noche, y borradores y proyectos con nombre en IndexedDB con importación y exportación JSON. Una interfaz MCP por HTTP y stdio permite que clientes externos inspeccionen y modifiquen la escena. React, Three.js y Zustand, con un servidor Express.',
+    },
+    caseStudy: {
+      context: {
+        en: 'Laying out rooms in a floor-plan tool usually means a flat drawing that says little about how the space will feel. The idea was an editor where the same plan is also a lit 3D scene with its own visual identity.',
+        es: 'Distribuir habitaciones en una herramienta de planos suele dar un dibujo plano que dice poco de cómo se sentirá el espacio. La idea fue un editor donde el mismo plano también sea una escena 3D iluminada y con identidad visual propia.',
+      },
+      built: {
+        en: [
+          'Dual 2D blueprint and 3D WebGL editing of walls, furniture, glass, plants, décor and lights, with themed interiors and multi-room floors.',
+          'Procedural materials, day and night toon ramps and lighting moods in Three.js.',
+          'Local persistence in IndexedDB (drafts, named projects, JSON import and export) and an MCP HTTP and stdio surface for external clients.',
+        ],
+        es: [
+          'Edición dual: plano 2D y vista 3D con WebGL de muros, muebles, vidrios, plantas, decoración y luces, con interiores temáticos y pisos de varias habitaciones.',
+          'Materiales procedurales, rampas toon de día y de noche y ambientes de luz en Three.js.',
+          'Persistencia local en IndexedDB (borradores, proyectos con nombre, importación y exportación JSON) y una interfaz MCP por HTTP y stdio para clientes externos.',
+        ],
+      },
+      decisions: {
+        en: [
+          'Local-first: drafts and projects live in the browser, with no account and no upload.',
+          'Collision rules keep a 12 cm clearance between objects and stop furniture from overlapping walls.',
+          'The repository is private, so the portfolio links only the live demo.',
+        ],
+        es: [
+          'Local-first: los borradores y proyectos viven en el navegador, sin cuenta y sin subir nada.',
+          'Reglas de colisión que mantienen 12 cm de separación entre objetos e impiden que los muebles se monten sobre los muros.',
+          'El repositorio es privado, así que el portafolio enlaza solo la demo en vivo.',
+        ],
+      },
+      status: {
+        en: 'In progress: editor, interiors, floors, local storage and MCP work; polish items remain. Live demo on Vercel. Code is private.',
+        es: 'En desarrollo: el editor, los interiores, los pisos, el guardado local y el MCP funcionan; quedan detalles de pulido. Demo en vivo en Vercel. El código es privado.',
+      },
+    },
+  },
+
+  'a1000001-0000-4000-8000-000000000041': {
+    slug: 'shapecraft',
+    cover: '/img/projects/shapecraft',
+    featured: false,
+    title: 'ShapeCraft',
+    githubUrl: null, // private repository (FeithNoir/ShapeCraft)
+    liveUrl: null,
+    summary: {
+      en: 'Modular 3D designer-toy customizer: pick hair, ears, tail, clothes and accessories, morph the body, pose the figure and export PNG, 360° GIF or GLB.',
+      es: 'Personalizador 3D modular de figuras de diseño: elige peinado, orejas, cola, ropa y accesorios, ajusta el cuerpo, posa la figura y exporta en PNG, GIF 360° o GLB.',
+    },
+    description: {
+      en: 'Figurine studio in the browser built with React, TypeScript, Zustand and Three.js. A dock lets you switch hair, ears, tail, tops, bottoms, shoes and accessories with colors and material finishes (metallic, matte, glossy, satin), adjust the body with morph parameters, apply character presets and play a library of seven poses. The view offers four camera angles and four backdrops, accepts your own GLB models, and exports a PNG snapshot (optionally transparent), a 360° turntable GIF or a 3D GLB/GLTF file. Catalog and preset consistency are covered by tests.',
+      es: 'Estudio de figuras en el navegador hecho con React, TypeScript, Zustand y Three.js. Un panel permite cambiar peinado, orejas, cola, tops, bottoms, zapatos y accesorios con colores y acabados de material (metálico, mate, brillante, satinado), ajustar el cuerpo con parámetros de morfología, aplicar presets de personaje y reproducir una biblioteca de siete poses. La vista ofrece cuatro ángulos de cámara y cuatro fondos, acepta modelos GLB propios y exporta una captura PNG (con fondo transparente opcional), un GIF giratorio de 360° o un archivo 3D GLB/GLTF. Pruebas de consistencia para el catálogo y los presets.',
+    },
+    caseStudy: {
+      context: {
+        en: 'Dressing a stylized figure normally means going back to a 3D tool for every outfit change. The goal was a studio where parts are modular and a look can be built, posed and exported in a few clicks.',
+        es: 'Vestir una figura estilizada suele obligar a volver a una herramienta 3D por cada cambio de ropa. La meta fue un estudio donde las piezas sean modulares y un look se arme, se ponga en pose y se exporte en pocos clics.',
+      },
+      built: {
+        en: [
+          'Part catalog by category (hair, ears, tail, tops, bottoms, shoes, accessories) with colors and four material finishes, plus body morph parameters.',
+          'Pose library with seven poses, camera and backdrop presets, character presets and GLB import.',
+          'Export to PNG, 360° GIF and GLB/GLTF with Three.js exporters.',
+        ],
+        es: [
+          'Catálogo de piezas por categoría (peinados, orejas, cola, tops, bottoms, zapatos, accesorios) con colores y cuatro acabados de material, más parámetros de morfología del cuerpo.',
+          'Biblioteca de siete poses, ajustes de cámara y fondo, presets de personaje e importación de GLB.',
+          'Exportación a PNG, GIF de 360° y GLB/GLTF con los exportadores de Three.js.',
+        ],
+      },
+      decisions: {
+        en: [
+          'Parts are built procedurally by factories per category, so adding an item is adding an entry to the catalog.',
+          'One Zustand store holds the look; presets are data checked by tests.',
+          'The repository is private and the project has no public demo yet, so the portfolio shows no links.',
+        ],
+        es: [
+          'Las piezas se construyen de forma procedural con fábricas por categoría, así que agregar un ítem es agregar una entrada al catálogo.',
+          'Un solo store de Zustand guarda el look; los presets son datos revisados por pruebas.',
+          'El repositorio es privado y el proyecto aún no tiene demo pública, así que el portafolio no muestra enlaces.',
+        ],
+      },
+      status: {
+        en: 'In progress: customizer, poses and export work. Private repository and no public demo.',
+        es: 'En desarrollo: el personalizador, las poses y la exportación funcionan. Repositorio privado y sin demo pública.',
+      },
+    },
+  },
+
+  'a1000001-0000-4000-8000-000000000042': {
+    slug: 'character-custom-creator',
+    cover: '/img/projects/character-custom-creator',
+    featured: false,
+    title: 'Character Custom Creator',
+    githubUrl: null, // private repository (FeithNoir/CharacterCustomCreatorApp)
+    liveUrl: null,
+    summary: {
+      en: 'Paperdoll character editor for the browser: dress a character from PNG assets, a local folder or a MediBang Pro .mdp project, with the art staying on your device.',
+      es: 'Editor de personajes tipo paperdoll para el navegador: viste a un personaje con PNG, una carpeta local o un proyecto .mdp de MediBang Pro, sin que el arte salga del equipo.',
+    },
+    description: {
+      en: 'Paperdoll editor built with Angular 22 (standalone components, signals, zoneless). It takes art from the built-in demo mannequin, a local folder of images or a MediBang Pro .mdp project, decoded in a Web Worker with fflate: offsets, visibility, opacity, clipping masks, "through" folders and the common blend modes are kept so stacking matches the drawing. Folders the importer does not recognize can be re-mapped to a category. It exports a transparent or paper-colored PNG at full size, 2400 px or 1200 px. Nothing is uploaded. Unit tests with Vitest, end-to-end checks with Playwright and an accessible, responsive Ukiyo-e style interface.',
+      es: 'Editor paperdoll hecho con Angular 22 (componentes standalone, signals, zoneless). Toma el arte del maniquí de demostración, de una carpeta local de imágenes o de un proyecto .mdp de MediBang Pro, decodificado en un Web Worker con fflate: se respetan desplazamientos, visibilidad, opacidad, máscaras de recorte, carpetas «through» y los modos de mezcla más comunes, para que el orden de capas coincida con el dibujo. Las carpetas que el importador no reconoce se pueden reasignar a una categoría. Exporta un PNG transparente o con color de papel a tamaño completo, 2400 px o 1200 px. Nada se sube a un servidor. Pruebas unitarias con Vitest, pruebas de punta a punta con Playwright y una interfaz accesible, adaptable y de estilo ukiyo-e.',
+    },
+    caseStudy: {
+      context: {
+        en: 'Illustrators keep their wardrobe pieces as layers inside a drawing app. Dressing a character from those layers should not require uploading the art anywhere or redrawing it.',
+        es: 'Quienes ilustran guardan las prendas de un personaje como capas dentro de una app de dibujo. Vestir al personaje con esas capas no debería exigir subir el arte a ningún lado ni redibujarlo.',
+      },
+      built: {
+        en: [
+          'Three art sources: demo mannequin, local folder (File System Access API or classic upload) and MediBang Pro .mdp files.',
+          '.mdp decoding in a Web Worker with fflate, flattening every garment folder into one selectable item.',
+          'Wardrobe with category mapping, suit-versus-pieces rules, saved looks and PNG export.',
+        ],
+        es: [
+          'Tres fuentes de arte: maniquí de demostración, carpeta local (File System Access API o subida clásica) y archivos .mdp de MediBang Pro.',
+          'Decodificación del .mdp en un Web Worker con fflate, aplanando cada carpeta de prenda en un ítem seleccionable.',
+          'Guardarropa con mapeo de categorías, reglas de traje contra piezas, looks guardados y exportación a PNG.',
+        ],
+      },
+      decisions: {
+        en: [
+          'Private by design: files are read in the browser and never uploaded; .mdp projects, extracted layers and local art are git-ignored.',
+          'The import runs off the main thread so the interface stays responsive on big projects.',
+          'The only art in the repository is a generated demo mannequin; the repository is private and the portfolio shows no links.',
+        ],
+        es: [
+          'Privado por diseño: los archivos se leen en el navegador y nunca se suben; los proyectos .mdp, las capas extraídas y el arte local están en .gitignore.',
+          'La importación corre fuera del hilo principal para que la interfaz siga fluida con proyectos grandes.',
+          'El único arte del repositorio es un maniquí de demostración generado; el repositorio es privado y el portafolio no muestra enlaces.',
+        ],
+      },
+      status: {
+        en: 'In progress: three art sources, .mdp import and PNG export work; improvements follow a phased plan. Private repository and no public demo.',
+        es: 'En desarrollo: las tres fuentes de arte, la importación de .mdp y la exportación a PNG funcionan; las mejoras siguen un plan por fases. Repositorio privado y sin demo pública.',
+      },
+    },
+    related: [
+      {
+        label: 'DevChronicle: leer archivos .mdp en el navegador con fflate y un Web Worker',
+        url: 'https://devchronicle-hugo.web.app/post/leer-archivos-mdp-medibang-navegador-typescript-fflate-web-worker-angular-22',
+      },
+    ],
   },
 
   // ------------------------------------------------------ hidden from public
