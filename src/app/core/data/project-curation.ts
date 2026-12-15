@@ -1,4 +1,4 @@
-import { Language } from '../services/translation.service';
+import type { Language } from '../models/language.model';
 
 /**
  * Public curation layer for `portfolio_projects` rows (keyed by row id).

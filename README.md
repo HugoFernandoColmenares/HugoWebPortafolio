@@ -2,7 +2,7 @@
 
 Professional portfolio web application for **Hugo Fernando Colmenares**, Full-Stack Software Engineer specializing in Angular, .NET Core, and modern web technologies.
 
-This README is the executive summary of the project. Detailed standards live in local guideline documents (`design_guidelines.md` and `architecture_guidelines.md`), which are maintained in the repository root but excluded from version control.
+This README is the executive summary of the project. Detailed standards live in `docs/files/design_guidelines.md` and `docs/files/architecture_guidelines.md`.
 
 ---
 
@@ -57,6 +57,8 @@ A standalone Angular 22 application with signal-based reactivity, hash-based rou
 - Migrate build pipeline fully to `@angular/build` when `@ngx-env/builder` supports Angular 22
 - Automated test coverage for core services and guards
 - Path-based routing + prerendering (SSG) so each page can be indexed and shared individually
+- Remaining security headers (HSTS, Permissions-Policy, and a Content-Security-Policy tuned to the real asset hosts)
+- A custom domain in place of the current `vercel.app` host
 
 ---
 
@@ -71,6 +73,9 @@ src/app/
   shared/        Reusable UI components (header, footer, mobile menu, project cover/case card/index, icons, data table)
   app.routes.ts  Lazy-loaded routing
   app.config.ts  Global providers
+mcp/             Read-only MCP server (stdio) for agents
+docs/files/      Guidelines and open backlog notes
+docs/screenshot/ Review screenshots
 ```
 
 **Routing summary:**
@@ -81,9 +86,40 @@ src/app/
 
 ---
 
+## Agent connector (MCP)
+
+A read-only [Model Context Protocol](https://modelcontextprotocol.io) server in `mcp/` lets agents read the same public portfolio the site shows: Supabase rows merged with `project-curation.ts`, plus the about copy. It does not expose admin writes, auth, or the contact inbox.
+
+Cursor loads it from `.cursor/mcp.json` with `node --import tsx mcp/server.ts` (the Node process itself, so npm's startup text never touches the stdio channel). From a terminal:
+
+```bash
+node --import tsx mcp/server.ts   # stdio server
+npm run mcp:check                 # live smoke test (overview, search, case study, hidden slug)
+```
+
+The server needs `NG_APP_SUPABASE_URL` and `NG_APP_SUPABASE_KEY` in `.env` (the publishable key). Results are cached for 60 seconds.
+
+| Tool | Use |
+|------|-----|
+| `portfolio_get_overview` | Profile, services, timeline, stack, contact, routes |
+| `portfolio_search_projects` | Filter the public index (query, category, featured) |
+| `portfolio_get_project` | One project by slug, summary or full case study |
+
+Checked against the running site (`npm start`) and the linked Supabase project. The StrikeSoft Hub card below is the same summary the search tool returns.
+
+![Home, with the same services and availability the overview tool returns](docs/screenshot/mcp-home.png)
+
+![Projects, StrikeSoft Hub featured with the curated English summary](docs/screenshot/mcp-projects.png)
+
+![StrikeSoft Hub case study](docs/screenshot/mcp-case-study.png)
+
+![About in Spanish, timeline and stack from the shared profile data](docs/screenshot/mcp-about.png)
+
+---
+
 ## Design Standards (Summary)
 
-Full rules: `design_guidelines.md` (local, gitignored).
+Full rules: `docs/files/design_guidelines.md`.
 
 - Mobile-first responsive design (main breakpoints 760px, 1000px, 1100px)
 - All design tokens (color, spacing, typography, radii) defined in `src/styles.css`
@@ -100,7 +136,7 @@ Full rules: `design_guidelines.md` (local, gitignored).
 
 ## Architecture Standards (Summary)
 
-Full rules: `architecture_guidelines.md` (local, gitignored).
+Full rules: `docs/files/architecture_guidelines.md`.
 
 - Angular 22 standalone components with OnPush change detection and signals
 - All services and models live under `core/`; no service files elsewhere

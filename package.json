@@ -19,7 +19,9 @@
     "db:push": "supabase db push --linked",
     "db:push:dry": "supabase db push --linked --dry-run",
     "db:diff": "supabase db diff -f",
-    "lint": "ng lint"
+    "lint": "ng lint",
+    "mcp": "node --import tsx mcp/server.ts",
+    "mcp:check": "node --import tsx mcp/smoke.ts"
   },
   "private": true,
   "dependencies": {
@@ -31,6 +33,7 @@
     "@angular/platform-browser": "^22.0.7",
     "@angular/platform-browser-dynamic": "^22.0.7",
     "@angular/router": "^22.0.7",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@primeuix/themes": "^2.0.3",
     "@supabase/supabase-js": "^2.110.8",
     "primeicons": "^8.0.0",
@@ -38,6 +41,7 @@
     "rxjs": "~7.8.0",
     "sweetalert2": "^11.26.25",
     "tslib": "^2.3.0",
+    "zod": "^4.6.7",
     "zone.js": "~0.15.0"
   },
   "devDependencies": {
@@ -56,6 +60,7 @@
     "karma-coverage": "~2.2.0",
     "karma-jasmine": "~5.1.0",
     "karma-jasmine-html-reporter": "~2.1.0",
+    "tsx": "^4.23.16",
     "typescript": "~6.0.3",
     "typescript-eslint": "8.71.0"
   }

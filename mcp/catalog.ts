@@ -1,0 +1,139 @@
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { PROJECT_CURATION } from '../src/app/core/data/project-curation';
+import { isPublicRow, toPublicProject } from '../src/app/core/data/public-catalog';
+import { mapPortfolioProject } from '../src/app/core/mappers/portfolio-project.mapper';
+import { mapSocialMediaLink } from '../src/app/core/mappers/social-media.mapper';
+import type { Language } from '../src/app/core/models/language.model';
+import type { PortfolioProject, PortfolioProjectRow } from '../src/app/core/models/portfolio-project.model';
+import type { PublicProject } from '../src/app/core/models/public-project.model';
+import type { SocialMediaLinkRow } from '../src/app/core/models/social-media.model';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const CACHE_MS = 60_000;
+
+export interface SocialLink {
+  name: string;
+  platform: string;
+  url: string;
+}
+
+export interface PublicSnapshot {
+  rows: PortfolioProject[];
+  social: SocialLink[];
+  socialError: string | null;
+  fetchedAt: string;
+}
+
+let cache: { at: number; data: PublicSnapshot } | null = null;
+let client: SupabaseClient | null = null;
+
+/** Loads `.env` without overriding variables the process already has. */
+export function loadProjectEnv(): void {
+  let text = '';
+  try {
+    text = readFileSync(path.join(ROOT, '.env'), 'utf8');
+  } catch {
+    return;
+  }
+
+  for (const line of text.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) {
+      continue;
+    }
+    const eq = trimmed.indexOf('=');
+    if (eq <= 0) {
+      continue;
+    }
+    const key = trimmed.slice(0, eq).trim();
+    let value = trimmed.slice(eq + 1).trim();
+    if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
+      value = value.slice(1, -1);
+    }
+    if (process.env[key] === undefined) {
+      process.env[key] = value;
+    }
+  }
+}
+
+function supabase(): SupabaseClient {
+  if (client) {
+    return client;
+  }
+  const url = process.env['NG_APP_SUPABASE_URL'] ?? '';
+  const key = process.env['NG_APP_SUPABASE_KEY'] ?? '';
+  if (!url || !key || /your-project|your_publishable_key/i.test(`${url}${key}`)) {
+    throw new Error(
+      'Supabase is not configured. Set NG_APP_SUPABASE_URL and NG_APP_SUPABASE_KEY in .env to the publishable project values, then call the tool again.',
+    );
+  }
+  client = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+  return client;
+}
+
+function supabaseMessage(error: { message?: string }): string {
+  const message = error.message ?? 'Unknown Supabase error';
+  return `Could not read the public portfolio from Supabase (${message}). Confirm the publishable key can select portfolio_projects, then retry.`;
+}
+
+/** Public projects and social links, cached for one minute inside this process. */
+export async function loadSnapshot(): Promise<PublicSnapshot> {
+  if (cache && Date.now() - cache.at < CACHE_MS) {
+    return cache.data;
+  }
+
+  const db = supabase();
+  const projectsQuery = await db
+    .from('portfolio_projects')
+    .select('id, title, description, image_url, technologies, github_url, live_url, featured, status, category, created_at, updated_at, deleted_at')
+    .is('deleted_at', null);
+
+  if (projectsQuery.error) {
+    throw new Error(supabaseMessage(projectsQuery.error));
+  }
+
+  const rows = ((projectsQuery.data ?? []) as PortfolioProjectRow[])
+    .map(mapPortfolioProject)
+    .filter(isPublicRow);
+
+  const socialQuery = await db
+    .from('social_media_links')
+    .select('id, name, platform, url, icon, display_order, show_in_hero, show_in_about, is_active, created_at, updated_at, deleted_at')
+    .is('deleted_at', null)
+    .eq('is_active', true)
+    .order('display_order', { ascending: true });
+
+  let social: SocialLink[] = [];
+  let socialError: string | null = null;
+  if (socialQuery.error) {
+    socialError = supabaseMessage(socialQuery.error);
+  } else {
+    const seen = new Set<string>();
+    social = ((socialQuery.data ?? []) as SocialMediaLinkRow[])
+      .map(mapSocialMediaLink)
+      .filter(link => {
+        if (!link.url || seen.has(link.url)) {
+          return false;
+        }
+        seen.add(link.url);
+        return true;
+      })
+      .map(link => ({ name: link.name, platform: link.platform, url: link.url }));
+  }
+
+  const data: PublicSnapshot = {
+    rows,
+    social,
+    socialError,
+    fetchedAt: new Date().toISOString(),
+  };
+  cache = { at: Date.now(), data };
+  return data;
+}
+
+export function projectsIn(snapshot: PublicSnapshot, language: Language): PublicProject[] {
+  return snapshot.rows.map(row => toPublicProject(row, language, PROJECT_CURATION[row.id]));
+}

@@ -49,11 +49,6 @@ Thumbs.db
 .env.supabase
 .env.keys
 
-# Local project guidelines
-design_guidelines.md
-architecture_guidelines.md
-css_refactor_plan.md
-
 # Supabase CLI (local state & credentials)
 supabase/.branches/
 supabase/.temp/
@@ -65,8 +60,3 @@ supabase/.env.*
 
 # Local upload scratch (never ship covers in the Angular app)
 .tmp-covers/
-
-# Local review and source screenshots (not shipped)
-docs/auditoria/
-docs/post/
-docs/implementar/

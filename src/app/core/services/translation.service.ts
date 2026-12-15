@@ -1,7 +1,8 @@
 import { DOCUMENT, Injectable, computed, effect, inject, signal } from '@angular/core';
 import { PUBLIC_COPY_EN, PUBLIC_COPY_ES } from '../i18n/public-copy';
+import type { Language } from '../models/language.model';
 
-export type Language = 'en' | 'es';
+export type { Language };
 
 const EN_BASE = {
   // Nav

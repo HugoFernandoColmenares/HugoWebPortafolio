@@ -1,51 +1,12 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { PROJECT_CURATION, ProjectCuration } from '../data/project-curation';
+import { PROJECT_CURATION } from '../data/project-curation';
+import { isPublicRow, toPublicProject } from '../data/public-catalog';
 import { PortfolioProject } from '../models/portfolio-project.model';
 import { PublicProject } from '../models/public-project.model';
 import { PortfolioProjectService } from './portfolio-project.service';
-import { Language, TranslationService } from './translation.service';
+import { TranslationService } from './translation.service';
 
-const STOCK_HOSTS = /(^|\.)unsplash\.com$|(^|\.)pexels\.com$|(^|\.)pixabay\.com$/i;
-
-/** First sentence-ish summary for rows without curated copy. */
-function summarize(text: string): string {
-  const first = text.split(/(?<=\.)\s/)[0] ?? text;
-  return first.length > 180 ? `${first.slice(0, 177).trimEnd()}…` : first;
-}
-
-function remoteCover(url: string): string | null {
-  try {
-    const parsed = new URL(url);
-    return parsed.protocol === 'https:' && !STOCK_HOSTS.test(parsed.hostname) ? url : null;
-  } catch {
-    return null;
-  }
-}
-
-export function toPublicProject(row: PortfolioProject, lang: Language, curation?: ProjectCuration): PublicProject {
-  const description = curation?.description?.[lang] ?? curation?.description?.en ?? row.description;
-  return {
-    id: row.id,
-    slug: curation?.slug ?? row.id,
-    title: curation?.title ?? row.title,
-    summary: curation?.summary[lang] || summarize(description),
-    description,
-    technologies: row.technologies,
-    githubUrl: curation?.githubUrl === undefined ? row.githubUrl : curation.githubUrl,
-    liveUrl: curation?.liveUrl === undefined ? row.liveUrl : curation.liveUrl,
-    contentWarning: curation?.contentWarning ?? false,
-    featured: curation ? curation.featured : row.featured,
-    rank: curation?.rank ?? 100,
-    status: row.status,
-    category: row.category,
-    cover: curation ? curation.cover : null,
-    remoteCover: curation ? null : remoteCover(row.imageUrl),
-    caseStudy: curation?.caseStudy ?? null,
-    related: curation?.related ?? [],
-    gallery: curation?.gallery ?? [],
-    updatedAt: row.updatedAt,
-  };
-}
+export { toPublicProject };
 
 /**
  * Loads projects once per session and exposes them in the current language,
@@ -65,7 +26,7 @@ export class ProjectCatalogService {
   readonly projects = computed<PublicProject[]>(() => {
     const lang = this.ts.currentLang();
     return this.rows()
-      .filter(row => !PROJECT_CURATION[row.id]?.hidden)
+      .filter(row => isPublicRow(row))
       .map(row => toPublicProject(row, lang, PROJECT_CURATION[row.id]));
   });
 
