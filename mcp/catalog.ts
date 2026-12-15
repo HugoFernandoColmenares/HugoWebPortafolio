@@ -14,6 +14,11 @@ import type { SocialMediaLinkRow } from '../src/app/core/models/social-media.mod
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CACHE_MS = 60_000;
 
+/** When set to `1`, the server does not read `.env` and uses the process environment only. */
+export const SKIP_DOTENV_ENV = 'PORTFOLIO_MCP_SKIP_DOTENV';
+
+const FORWARDED_APP_KEYS = ['NG_APP_SUPABASE_URL', 'NG_APP_SUPABASE_KEY', 'NG_APP_SITE_URL'] as const;
+
 export interface SocialLink {
   name: string;
   platform: string;
@@ -30,8 +35,24 @@ export interface PublicSnapshot {
 let cache: { at: number; data: PublicSnapshot } | null = null;
 let client: SupabaseClient | null = null;
 
+/** Copies the public Supabase settings after `.env` has filled any gaps. Never logs values. */
+export function forwardedAppEnv(): Record<string, string> {
+  loadProjectEnv();
+  const env: Record<string, string> = {};
+  for (const key of FORWARDED_APP_KEYS) {
+    const value = process.env[key];
+    if (value) {
+      env[key] = value;
+    }
+  }
+  return env;
+}
+
 /** Loads `.env` without overriding variables the process already has. */
 export function loadProjectEnv(): void {
+  if (process.env[SKIP_DOTENV_ENV] === '1') {
+    return;
+  }
   let text = '';
   try {
     text = readFileSync(path.join(ROOT, '.env'), 'utf8');

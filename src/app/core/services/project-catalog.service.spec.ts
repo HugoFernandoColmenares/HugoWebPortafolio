@@ -1,4 +1,5 @@
 import { PROJECT_CURATION } from '../data/project-curation';
+import { publicSlug, slugFromTitle, suggestProjectSlugs } from '../data/project-slug';
 import { PortfolioProject } from '../models/portfolio-project.model';
 import { toPublicProject } from './project-catalog.service';
 
@@ -104,4 +105,27 @@ describe('toPublicProject', () => {
       expect(project.summary).toContain(keyword);
     });
   }
+
+  it('uses readable slugs for dojo, magazine and monsterpedia rows', () => {
+    expect(PROJECT_CURATION['a1000001-0000-4000-8000-000000000034'].slug).toBe('dojo-control');
+    expect(toPublicProject(row({ id: 'a1000001-0000-4000-8000-000000000035', title: 'MonsterpediaApp' }), 'en', PROJECT_CURATION['a1000001-0000-4000-8000-000000000035']).slug).toBe('monsterpedia-app');
+    expect(toPublicProject(row({ id: 'a1000001-0000-4000-8000-000000000036', title: 'MagazinePublisher' }), 'en', PROJECT_CURATION['a1000001-0000-4000-8000-000000000036']).cover).toBe('/img/projects/magazinepublisher');
+  });
+
+  it('builds a hyphenated slug from a CamelCase title when curation has no slug', () => {
+    const project = toPublicProject(row({ id: 'new-row', title: 'Shape Lab' }), 'en');
+    expect(slugFromTitle('DojoControl')).toBe('dojo-control');
+    expect(project.slug).toBe('shape-lab');
+    expect(publicSlug({ id: 'abcd-9999', title: 'strikesoft-hub' })).toBe('strikesoft-hub-9999');
+  });
+
+  it('suggests a readable slug for a compacted name and skips hidden projects', () => {
+    const suggestions = suggestProjectSlugs('dojocontrol', [
+      { slug: 'dojo-control', title: 'DojoControl' },
+      { slug: 'seiryuko-dojo', title: 'Seiryuko Dojo' },
+      { slug: 'desktop-image-organizer', title: 'Image organizer' },
+    ]);
+    expect(suggestions[0]).toBe('dojo-control');
+    expect(suggestions).not.toContain('desktop-image-organizer');
+  });
 });

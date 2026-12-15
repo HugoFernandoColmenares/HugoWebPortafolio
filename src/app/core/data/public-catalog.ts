@@ -1,4 +1,5 @@
 import { PROJECT_CURATION, ProjectCuration } from './project-curation';
+import { publicSlug } from './project-slug';
 import type { Language } from '../models/language.model';
 import { PortfolioProject } from '../models/portfolio-project.model';
 import { PublicProject } from '../models/public-project.model';
@@ -25,7 +26,7 @@ export function toPublicProject(row: PortfolioProject, lang: Language, curation?
   const description = curation?.description?.[lang] ?? curation?.description?.en ?? row.description;
   return {
     id: row.id,
-    slug: curation?.slug ?? row.id,
+    slug: publicSlug(row, curation?.slug),
     title: curation?.title ?? row.title,
     summary: curation?.summary[lang] || summarize(description),
     description,

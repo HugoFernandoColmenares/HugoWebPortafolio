@@ -381,9 +381,9 @@ After any **significant change** (new feature area, routing change, new service,
 
 `mcp/server.ts` is a stdio MCP server so other agents can read the public portfolio without scraping the SPA.
 
-- Tools are task-sized and read-only: overview, project search, and one project by slug.
-- Project rows use the same mapper and `toPublicProject` merge as the public site, including hidden-row filtering.
-- Profile copy comes from `public-copy.ts` and `about-profile.ts`, not from a second biography.
-- The server reads `NG_APP_SUPABASE_URL` and `NG_APP_SUPABASE_KEY` from `.env` (publishable key). It must not log that key or expose admin writes, contact-message storage, or auth.
+- Tools are task-sized and read-only: overview, project search, and one project by slug. There is no create or publish tool, and no HTTP listener.
+- Project rows use the same mapper and `toPublicProject` merge as the public site, including hidden-row filtering. Slugs come from curation, or from the title when a row has none.
+- Profile copy comes from `public-copy.ts` and `about-profile.ts`, not from a second biography. The English level in that copy is B1 until the owner confirms a change.
+- The server reads `NG_APP_SUPABASE_URL` and `NG_APP_SUPABASE_KEY` from the process environment or from `.env` (publishable key only). It must not log that key or expose admin writes, contact-message storage, or auth.
 - Cursor launches `node --import tsx mcp/server.ts` from `.cursor/mcp.json`, so the protocol stream is the Node process itself.
-- `npm run mcp:check` talks to that server over stdio and checks live Supabase data, including a known case study and a hidden slug.
+- `npm run mcp:check` forwards `NG_APP_*` into the child. When `.env` is present it also checks the file-based path. The smoke test covers the default language, the technology filter, `live_url` on cards, slug suggestions, and a hidden slug.

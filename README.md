@@ -88,22 +88,26 @@ docs/screenshot/ Review screenshots
 
 ## Agent connector (MCP)
 
-A read-only [Model Context Protocol](https://modelcontextprotocol.io) server in `mcp/` lets agents read the same public portfolio the site shows: Supabase rows merged with `project-curation.ts`, plus the about copy. It does not expose admin writes, auth, or the contact inbox.
+A read-only [Model Context Protocol](https://modelcontextprotocol.io) server in `mcp/` lets agents read the same public portfolio the site shows: Supabase rows merged with `project-curation.ts`, plus the about copy. It speaks **stdio** only (`node --import tsx mcp/server.ts`). There is no public HTTP endpoint at `/mcp`. It does not create, update, or publish projects, and it does not expose admin auth or the contact inbox.
 
-Cursor loads it from `.cursor/mcp.json` with `node --import tsx mcp/server.ts` (the Node process itself, so npm's startup text never touches the stdio channel). From a terminal:
+Cursor loads it from `.cursor/mcp.json`. From a terminal:
 
 ```bash
 node --import tsx mcp/server.ts   # stdio server
-npm run mcp:check                 # live smoke test (overview, search, case study, hidden slug)
+npm run mcp:check                 # live smoke test
 ```
 
-The server needs `NG_APP_SUPABASE_URL` and `NG_APP_SUPABASE_KEY` in `.env` (the publishable key). Results are cached for 60 seconds.
+`NG_APP_SUPABASE_URL` and `NG_APP_SUPABASE_KEY` (the publishable key) can come from `.env` or from the process environment. `npm run mcp:check` forwards those variables into the child process, and when `.env` exists it also runs a pass that reads the file instead. Results are cached for 60 seconds.
+
+`language` is optional on every tool and defaults to `en` (the source copy). Pass `es` for the Spanish mirror. Search accepts a `technology` filter and each card includes `live_url` when the public site shows one. A missed slug returns nearby public slugs (`dojocontrol` suggests `dojo-control`) and never lists hidden rows.
 
 | Tool | Use |
 |------|-----|
 | `portfolio_get_overview` | Profile, services, timeline, stack, contact, routes |
-| `portfolio_search_projects` | Filter the public index (query, category, featured) |
-| `portfolio_get_project` | One project by slug, summary or full case study |
+| `portfolio_search_projects` | Filter the public index (query, technology, category, status, featured) |
+| `portfolio_get_project` | One project by readable slug, summary or full case study |
+
+Owner check: the overview still reports spoken English as **B1** (`Spanish (native) · English (B1)` in `public-copy.ts`). Confirm that level before changing it. EmblemForge is not in the public catalog; it stays out until there is an explicit curated decision.
 
 Checked against the running site (`npm start`) and the linked Supabase project. The StrikeSoft Hub card below is the same summary the search tool returns.
 

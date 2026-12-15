@@ -7,8 +7,8 @@ import {
   copy,
   detailText,
   matchesQuery,
+  matchesTechnology,
   overviewText,
-  projectHref,
   searchText,
   siteOrigin,
   sortProjects,
@@ -18,11 +18,15 @@ import {
   type ProjectDetail,
 } from './present.ts';
 import { ABOUT_STACK, ABOUT_TIMELINE } from '../src/app/core/data/about-profile';
+import { suggestProjectSlugs } from '../src/app/core/data/project-slug.ts';
 import { SITE } from '../src/app/core/config/site';
-import type { Language } from '../src/app/core/models/language.model';
+import { DEFAULT_LANGUAGE, type Language } from '../src/app/core/models/language.model';
 import type { PublicCopyKey } from '../src/app/core/i18n/public-copy';
 
-const languageSchema = z.enum(['en', 'es']).describe('Copy language. en is the source text; es is the Spanish mirror.');
+const languageValue = z.enum(['en', 'es']);
+const languageSchema = languageValue.default(DEFAULT_LANGUAGE).describe(
+  'Copy language. Optional. Defaults to en, the source copy. es returns the Spanish mirror.',
+);
 const categorySchema = z.enum(['web-frontend', 'web-backend', 'web-fullstack', 'mobile', 'desktop', 'other']);
 const statusSchema = z.enum(['completed', 'in-progress', 'planned']);
 
@@ -35,6 +39,7 @@ const cardSchema = {
   featured: z.boolean(),
   content_warning: z.boolean(),
   technologies: z.array(z.string()),
+  live_url: z.string().nullable(),
   href: z.string(),
 };
 
@@ -65,10 +70,10 @@ function fail(message: string) {
   return { isError: true as const, content: [{ type: 'text' as const, text: message }] };
 }
 
-function ok(text: string, structuredContent: Record<string, unknown>) {
+function ok(text: string, structuredContent: object) {
   return {
     content: [{ type: 'text' as const, text }],
-    structuredContent,
+    structuredContent: structuredContent as Record<string, unknown>,
   };
 }
 
@@ -79,14 +84,16 @@ function label(language: Language, key: string, fallback: string): string {
 }
 
 const server = new McpServer(
-  { name: 'web-portafolio', version: '1.0.0' },
+  { name: 'web-portafolio', version: '1.1.0' },
   {
     instructions: [
-      'Read-only connector for Hugo Colmenares\' public portfolio.',
+      'Read-only stdio connector for Hugo Colmenares\' public portfolio. It is not an HTTP server.',
+      'language defaults to en when omitted. es returns the Spanish mirror.',
       'Call portfolio_get_overview for profile, services, contact and routes.',
-      'Call portfolio_search_projects to find work, then portfolio_get_project with the slug for a case study.',
+      'Call portfolio_search_projects to find work (query, technology, category, status, featured_only). Cards include live_url.',
+      'Then call portfolio_get_project with the readable slug. A misspelled slug returns suggestions, never a hidden project.',
       'Do not invent clients, metrics or links that these tools do not return.',
-      'Admin, auth and contact-form submission are not available here.',
+      'There is no create, update, or publish tool. Admin writes stay in the Angular app.',
     ].join(' '),
   },
 );
@@ -99,12 +106,12 @@ server.registerTool(
       'Returns Hugo Colmenares\' public profile: services, availability, timeline, stack, contact channels and site routes.',
       'Use when an agent needs who he is, what he offers, or how to reach him or open the site.',
       'Do not use it to list or describe projects; use portfolio_search_projects instead.',
-      'Pass language en or es. Returns profile fields, three services, the about paragraphs, timeline, stack groups, social links and hash routes.',
+      'language is optional and defaults to en (es for the Spanish mirror). Returns profile fields, three services, the about paragraphs, timeline, stack groups, social links and hash routes.',
       'Social links come from Supabase and can be up to 60 seconds old. Email and canonical links always come from the site config. This tool does not send messages.',
     ].join(' '),
     inputSchema: { language: languageSchema },
     outputSchema: {
-      language: languageSchema,
+      language: languageValue,
       name: z.string(),
       full_name: z.string(),
       email: z.string(),
@@ -130,9 +137,9 @@ server.registerTool(
     annotations: readOnly,
   },
   async ({ language }) => {
+    const lang = language ?? DEFAULT_LANGUAGE;
     try {
       const snapshot = await loadSnapshot();
-      const lang = language;
       const structuredContent = {
         language: lang,
         name: SITE.name,
@@ -189,21 +196,22 @@ server.registerTool(
       'Searches the public project index (Supabase rows merged with the curation layer, hidden rows removed).',
       'Use when looking for work by topic, technology, category or featured flag. Then call portfolio_get_project with a returned slug.',
       'Do not use it for the biography or contact details; use portfolio_get_overview.',
-      'query is optional and matches every word against title, summary, description, slug, category and technologies. category and status are optional enums. featured_only defaults to false. limit is 1-20 (default 8) and offset defaults to 0.',
-      'Returns total, the page of cards (slug, title, summary, flags, href) and next_offset. Results can be up to 60 seconds old. content_warning true means an 18+ link.',
-      'Example: { "language": "en", "query": "docker python", "limit": 5 }.',
+      'language is optional and defaults to en. query matches every word against title, summary, description, slug, category and technologies. technology matches one stack label (for example docker). category and status are optional enums. featured_only defaults to false. limit is 1-20 (default 8) and offset defaults to 0.',
+      'Returns total and a page of cards with slug, title, summary, live_url, flags and href, plus next_offset. Results can be up to 60 seconds old. content_warning true means an 18+ link. Hidden rows are omitted.',
+      'Example: { "technology": "docker", "limit": 5 }.',
     ].join(' '),
     inputSchema: {
       language: languageSchema,
       query: z.string().trim().max(80).optional().describe('Words that must all appear. Omit to list the index.'),
       category: categorySchema.optional(),
       status: statusSchema.optional(),
+      technology: z.string().trim().min(1).max(40).optional().describe('Substring of one technology label, such as docker or Angular.'),
       featured_only: z.boolean().default(false),
       limit: z.number().int().min(1).max(20).default(8),
       offset: z.number().int().min(0).max(500).default(0),
     },
     outputSchema: {
-      language: languageSchema,
+      language: languageValue,
       total: z.number().int(),
       offset: z.number().int(),
       next_offset: z.number().int().nullable(),
@@ -212,13 +220,16 @@ server.registerTool(
     },
     annotations: readOnly,
   },
-  async ({ language, query, category, status, featured_only, limit, offset }) => {
-    if (!Number.isInteger(limit) || limit < 1 || limit > 20 || !Number.isInteger(offset) || offset < 0) {
-      return fail('limit must be an integer from 1 to 20 and offset an integer from 0 to 500. Example: { "language": "en", "query": "docker", "limit": 5 }.');
+  async ({ language, query, category, status, technology, featured_only, limit, offset }) => {
+    const lang = language ?? DEFAULT_LANGUAGE;
+    const pageSize = limit ?? 8;
+    const pageOffset = offset ?? 0;
+    if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > 20 || !Number.isInteger(pageOffset) || pageOffset < 0) {
+      return fail('limit must be an integer from 1 to 20 and offset an integer from 0 to 500. Example: { "technology": "docker", "limit": 5 }.');
     }
     try {
       const snapshot = await loadSnapshot();
-      const filtered = sortProjects(projectsIn(snapshot, language)).filter(project => {
+      const filtered = sortProjects(projectsIn(snapshot, lang)).filter(project => {
         if (featured_only && !project.featured) {
           return false;
         }
@@ -228,22 +239,25 @@ server.registerTool(
         if (status && project.status !== status) {
           return false;
         }
+        if (!matchesTechnology(project, technology)) {
+          return false;
+        }
         return matchesQuery(project, query ?? '');
       });
-      const projects: ProjectCard[] = filtered.slice(offset, offset + limit).map(toCard);
-      const next = offset + projects.length < filtered.length ? offset + projects.length : null;
+      const projects: ProjectCard[] = filtered.slice(pageOffset, pageOffset + pageSize).map(toCard);
+      const next = pageOffset + projects.length < filtered.length ? pageOffset + projects.length : null;
       const structuredContent = {
-        language,
+        language: lang,
         total: filtered.length,
-        offset,
+        offset: pageOffset,
         next_offset: next,
         projects,
         fetched_at: snapshot.fetchedAt,
       };
-      const note = offset > 0 && projects.length === 0
-        ? `\nOffset ${offset} is past the end. Call again with offset 0.`
+      const note = pageOffset > 0 && projects.length === 0
+        ? `\nOffset ${pageOffset} is past the end. Call again with offset 0.`
         : '';
-      return ok(`${searchText(projects, filtered.length, offset)}${note}`, structuredContent);
+      return ok(`${searchText(projects, filtered.length, pageOffset)}${note}`, structuredContent);
     } catch (error) {
       return fail(error instanceof Error ? error.message : 'Failed to search projects.');
     }
@@ -255,10 +269,10 @@ server.registerTool(
   {
     title: 'Get one portfolio project',
     description: [
-      'Returns one public project by its slug (for example strikesoft-hub), in the requested language.',
+      'Returns one public project by its readable slug (for example strikesoft-hub or dojo-control), in the requested language.',
       'Use when the slug is already known from portfolio_search_projects or from a site URL (#/projects/<slug>).',
-      'Do not use it to browse; a wrong slug returns an error that names nearby slugs instead of an empty success.',
-      'detail summary returns the card plus description and links. detail full also returns the case study, related repos and gallery. Default is summary.',
+      'Do not use it to browse. A wrong slug returns an error with the closest public slugs (compacted names such as dojocontrol suggest dojo-control). Hidden projects are never suggested.',
+      'language is optional and defaults to en. detail summary returns the card plus description and links. detail full also returns the case study, related repos and gallery. Default is summary.',
       'github_url or live_url null means the public site hides that button. content_warning true is adult (18+) material. Data can be up to 60 seconds old.',
       'Example: { "language": "es", "slug": "inventory-ocr", "detail": "full" }.',
     ].join(' '),
@@ -271,22 +285,19 @@ server.registerTool(
     annotations: readOnly,
   },
   async ({ language, slug, detail }) => {
+    const lang = language ?? DEFAULT_LANGUAGE;
     try {
       const snapshot = await loadSnapshot();
-      const projects = projectsIn(snapshot, language);
+      const projects = projectsIn(snapshot, lang);
       const project = projects.find(item => item.slug === slug);
       if (!project) {
-        const needle = slug.toLowerCase();
-        const near = sortProjects(projects)
-          .filter(item => item.slug.includes(needle) || item.title.toLowerCase().includes(needle))
-          .slice(0, 3)
-          .map(item => item.slug);
+        const near = suggestProjectSlugs(slug, projects);
         const hint = near.length
-          ? ` Nearby slugs: ${near.join(', ')}.`
-          : ' Call portfolio_search_projects with a short query, for example { "language": "en", "query": "angular" }.';
+          ? ` Did you mean ${near.join(', ')}? Call portfolio_get_project with that slug.`
+          : ' Call portfolio_search_projects with a short query, for example { "query": "angular" }.';
         return fail(`No public project with slug "${slug}".${hint}`);
       }
-      const full: ProjectDetail = toDetail(project, language);
+      const full: ProjectDetail = toDetail(project, lang);
       const structuredContent = detail === 'full'
         ? full
         : { ...full, case_study: null, related: [], gallery: [] };

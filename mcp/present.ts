@@ -27,6 +27,7 @@ export interface ProjectCard {
   featured: boolean;
   content_warning: boolean;
   technologies: string[];
+  live_url: string | null;
   href: string;
 }
 
@@ -70,6 +71,7 @@ export function toCard(project: PublicProject): ProjectCard {
     featured: project.featured,
     content_warning: project.contentWarning,
     technologies: Array.isArray(project.technologies) ? project.technologies : [],
+    live_url: project.liveUrl,
     href: projectHref(project.slug),
   };
 }
@@ -128,6 +130,15 @@ export function matchesQuery(project: PublicProject, query: string): boolean {
   return words.every(word => haystack.includes(word));
 }
 
+/** Case-insensitive substring match against the technology labels only. */
+export function matchesTechnology(project: PublicProject, technology: string | undefined): boolean {
+  const needle = technology?.trim().toLowerCase();
+  if (!needle) {
+    return true;
+  }
+  return (project.technologies ?? []).some(tech => tech.toLowerCase().includes(needle));
+}
+
 export function overviewText(language: Language): string {
   const services = [
     copy(language, 'service_web_title'),
@@ -151,7 +162,8 @@ export function searchText(cards: ProjectCard[], total: number, offset: number):
       card.status,
       card.content_warning ? '18+' : '',
     ].filter(Boolean).join(', ');
-    return `- ${card.slug} — ${card.title} (${flags})\n  ${card.summary}\n  ${card.href}`;
+    const live = card.live_url ? `\n  Live: ${card.live_url}` : '';
+    return `- ${card.slug} — ${card.title} (${flags})\n  ${card.summary}${live}\n  ${card.href}`;
   });
   const next = offset + cards.length < total ? ` Next offset: ${offset + cards.length}.` : '';
   return `${cards.length} of ${total} public projects (offset ${offset}).${next}\n${lines.join('\n')}`;

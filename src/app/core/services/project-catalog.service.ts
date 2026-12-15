@@ -1,6 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { PROJECT_CURATION } from '../data/project-curation';
 import { isPublicRow, toPublicProject } from '../data/public-catalog';
+import { publicSlug } from '../data/project-slug';
 import { PortfolioProject } from '../models/portfolio-project.model';
 import { PublicProject } from '../models/public-project.model';
 import { PortfolioProjectService } from './portfolio-project.service';
@@ -55,10 +56,14 @@ export class ProjectCatalogService {
     return this.pending ?? Promise.resolve();
   }
 
-  /** Accepts the row UUID (canonical) or the curated slug. */
+  /** Accepts the row UUID, a curated slug, or a slug generated from the title. */
   idFor(idOrSlug: string): string {
-    const match = Object.entries(PROJECT_CURATION).find(([, c]) => c.slug === idOrSlug);
-    return match ? match[0] : idOrSlug;
+    const curated = Object.entries(PROJECT_CURATION).find(([, item]) => item.slug === idOrSlug);
+    if (curated) {
+      return curated[0];
+    }
+    const generated = this.rows().find(row => isPublicRow(row) && publicSlug(row, PROJECT_CURATION[row.id]?.slug) === idOrSlug);
+    return generated ? generated.id : idOrSlug;
   }
 
   isHidden(id: string): boolean {

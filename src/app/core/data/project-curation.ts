@@ -1174,6 +1174,27 @@ export const PROJECT_CURATION: Record<string, ProjectCuration> = {
     ],
   },
 
+  // Readable slugs for rows that already ship on the public index.
+  // Empty summary keeps the database description. Links stay on the row.
+  'a1000001-0000-4000-8000-000000000034': {
+    slug: 'dojo-control',
+    cover: null,
+    featured: false,
+    summary: { en: '', es: '' },
+  },
+  'a1000001-0000-4000-8000-000000000035': {
+    slug: 'monsterpedia-app',
+    cover: '/img/projects/monsterpedia',
+    featured: false,
+    summary: { en: '', es: '' },
+  },
+  'a1000001-0000-4000-8000-000000000036': {
+    slug: 'magazine-publisher',
+    cover: '/img/projects/magazinepublisher',
+    featured: false,
+    summary: { en: '', es: '' },
+  },
+
   // ------------------------------------------------------ hidden from public
   // Generic copy + Unsplash stock photo; the linked ReImage repo is a C# CLI
   // renamer, not the WPF/DDD app described. Kept in the DB, hidden here.
