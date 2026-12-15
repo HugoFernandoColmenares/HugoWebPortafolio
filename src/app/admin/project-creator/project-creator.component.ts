@@ -94,6 +94,7 @@ export class ProjectCreatorComponent implements OnInit {
       githubUrl: t.admin_project_field_github_url,
       liveUrl: t.admin_project_field_live_url,
       featured: t.admin_project_field_featured,
+      published: t.admin_project_field_published,
       status: t.admin_project_field_status,
       category: t.admin_project_field_category,
       save: t.admin_project_save,

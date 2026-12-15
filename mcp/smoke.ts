@@ -4,6 +4,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { forwardedAppEnv, loadProjectEnv, SKIP_DOTENV_ENV } from './catalog.ts';
+import { draftsEnabled, retireSmokeDraft } from './drafts.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -28,6 +29,12 @@ function childEnv(mode: 'dotenv' | 'env'): Record<string, string> {
   const env: Record<string, string> = { ...getDefaultEnvironment() };
   if (mode === 'env') {
     Object.assign(env, forwardedAppEnv(), { [SKIP_DOTENV_ENV]: '1' });
+    for (const key of ['MCP_DRAFTS_ENABLED', 'MCP_ADMIN_EMAIL', 'MCP_ADMIN_PASSWORD'] as const) {
+      const value = process.env[key];
+      if (value) {
+        env[key] = value;
+      }
+    }
   }
   return env;
 }
@@ -47,7 +54,7 @@ async function check(mode: 'dotenv' | 'env'): Promise<void> {
     const listed = await client.listTools();
     const names = listed.tools.map(tool => tool.name).sort();
     assert(
-      names.join(',') === 'portfolio_get_overview,portfolio_get_project,portfolio_search_projects',
+      names.join(',') === 'portfolio_create_draft,portfolio_get_overview,portfolio_get_project,portfolio_search_projects',
       `Unexpected tools: ${names.join(', ')}`,
     );
 
@@ -112,6 +119,51 @@ async function check(mode: 'dotenv' | 'env'): Promise<void> {
       badLanguage = true;
     }
     assert(badLanguage, 'language fr should be rejected');
+
+    let invalidDraft = false;
+    try {
+      const badDraft = await call(client, 'portfolio_create_draft', {
+        title: 'No',
+        description: 'This description is long enough.',
+        image_url: 'http://insecure.example/cover.png',
+        technologies: ['Angular'],
+        category: 'other',
+      });
+      invalidDraft = badDraft.isError === true;
+    } catch {
+      invalidDraft = true;
+    }
+    assert(invalidDraft, 'A short title or insecure cover must not create a draft');
+
+    if (mode === 'env' && draftsEnabled()) {
+      const token = `MCPDraft${Date.now()}`;
+      const created = await call(client, 'portfolio_create_draft', {
+        title: token,
+        description: 'Temporary unpublished draft created by mcp:check and removed at the end.',
+        image_url: 'https://freelance-portafolio-beta.vercel.app/og-image.png',
+        technologies: ['MCP'],
+        category: 'other',
+      });
+      assert(!created.isError, created.content.map(item => item.text).join('\n'));
+      const draft = created.structuredContent as { id?: string; slug?: string; published?: boolean; featured?: boolean; status?: string };
+      assert(draft?.published === false && draft.featured === false && draft.status === 'planned', 'Draft was stored as a public project');
+      const hidden = await call(client, 'portfolio_search_projects', { query: token, limit: 5 });
+      const found = (hidden.structuredContent?.['projects'] as { slug: string }[] | undefined) ?? [];
+      assert(!hidden.isError && found.length === 0, 'Unpublished draft showed up in public search');
+      const bySlug = await call(client, 'portfolio_get_project', { slug: draft.slug ?? token });
+      assert(bySlug.isError === true, 'Unpublished draft was readable by slug');
+      await retireSmokeDraft(String(draft.id));
+    } else if (!draftsEnabled()) {
+      const blocked = await call(client, 'portfolio_create_draft', {
+        title: 'Blocked draft',
+        description: 'This must not be inserted while draft writes are disabled.',
+        image_url: 'https://freelance-portafolio-beta.vercel.app/og-image.png',
+        technologies: ['MCP'],
+        category: 'other',
+      });
+      assert(blocked.isError === true, 'Disabled draft tool should fail');
+      assert(/MCP_DRAFTS_ENABLED/.test(blocked.content.map(item => item.text).join(' ')), 'Disabled draft error should name the switch');
+    }
 
     console.error(`MCP smoke checks passed (${mode}).`);
   } finally {

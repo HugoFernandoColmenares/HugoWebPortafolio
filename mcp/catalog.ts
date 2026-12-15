@@ -33,6 +33,10 @@ export interface PublicSnapshot {
 }
 
 let cache: { at: number; data: PublicSnapshot } | null = null;
+
+export function clearSnapshotCache(): void {
+  cache = null;
+}
 let client: SupabaseClient | null = null;
 
 /** Copies the public Supabase settings after `.env` has filled any gaps. Never logs values. */
@@ -107,16 +111,23 @@ export async function loadSnapshot(): Promise<PublicSnapshot> {
   }
 
   const db = supabase();
-  const projectsQuery = await db
+  const projectColumns = 'id, title, description, image_url, technologies, github_url, live_url, featured, status, category, created_at, updated_at, deleted_at';
+  const withPublished = await db
     .from('portfolio_projects')
-    .select('id, title, description, image_url, technologies, github_url, live_url, featured, status, category, created_at, updated_at, deleted_at')
+    .select(`${projectColumns}, published`)
     .is('deleted_at', null);
+  const missingPublished = !!withPublished.error && /published/i.test(withPublished.error.message);
+  const projectsQuery = missingPublished
+    ? await db.from('portfolio_projects').select(projectColumns).is('deleted_at', null)
+    : withPublished;
+  const projectError = projectsQuery.error;
+  const projectData = (projectsQuery.data ?? []) as PortfolioProjectRow[];
 
-  if (projectsQuery.error) {
-    throw new Error(supabaseMessage(projectsQuery.error));
+  if (projectError) {
+    throw new Error(supabaseMessage(projectError));
   }
 
-  const rows = ((projectsQuery.data ?? []) as PortfolioProjectRow[])
+  const rows = projectData
     .map(mapPortfolioProject)
     .filter(isPublicRow);
 

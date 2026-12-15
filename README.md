@@ -88,7 +88,7 @@ docs/screenshot/ Review screenshots
 
 ## Agent connector (MCP)
 
-A read-only [Model Context Protocol](https://modelcontextprotocol.io) server in `mcp/` lets agents read the same public portfolio the site shows: Supabase rows merged with `project-curation.ts`, plus the about copy. It speaks **stdio** only (`node --import tsx mcp/server.ts`). There is no public HTTP endpoint at `/mcp`. It does not create, update, or publish projects, and it does not expose admin auth or the contact inbox.
+A [Model Context Protocol](https://modelcontextprotocol.io) server in `mcp/` lets agents read the same public portfolio the site shows: Supabase rows merged with `project-curation.ts`, plus the about copy. It speaks **stdio** only (`node --import tsx mcp/server.ts`). There is no public HTTP endpoint at `/mcp`. Its only write is the opt-in draft tool below; it cannot update, feature, publish, or delete projects, and it does not expose admin login credentials or the contact inbox.
 
 Cursor loads it from `.cursor/mcp.json`. From a terminal:
 
@@ -101,11 +101,14 @@ npm run mcp:check                 # live smoke test
 
 `language` is optional on every tool and defaults to `en` (the source copy). Pass `es` for the Spanish mirror. Search accepts a `technology` filter and each card includes `live_url` when the public site shows one. A missed slug returns nearby public slugs (`dojocontrol` suggests `dojo-control`) and never lists hidden rows.
 
+`portfolio_create_draft` is the only write. It always stores `published: false`, `featured: false` and `status: planned`. It does not insert until `MCP_DRAFTS_ENABLED=1` and `MCP_ADMIN_EMAIL` / `MCP_ADMIN_PASSWORD` identify an ADMIN user. Those values stay in the environment; agents never pass the password. The publishable `NG_APP_SUPABASE_KEY` still cannot insert. Apply `supabase/migrations/20261215170000_portfolio_projects_published.sql` first so RLS hides unpublished rows. A draft stays off the public site until someone checks **Visible on the public site** in the admin project form.
+
 | Tool | Use |
 |------|-----|
 | `portfolio_get_overview` | Profile, services, timeline, stack, contact, routes |
 | `portfolio_search_projects` | Filter the public index (query, technology, category, status, featured) |
 | `portfolio_get_project` | One project by readable slug, summary or full case study |
+| `portfolio_create_draft` | Save an unpublished draft when admin draft writes are enabled |
 
 Owner check: the overview still reports spoken English as **B1** (`Spanish (native) · English (B1)` in `public-copy.ts`). Confirm that level before changing it. EmblemForge is not in the public catalog; it stays out until there is an explicit curated decision.
 

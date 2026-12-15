@@ -1,7 +1,8 @@
 import { PROJECT_CURATION } from '../data/project-curation';
+import { buildUnpublishedDraft } from '../data/project-draft';
 import { publicSlug, slugFromTitle, suggestProjectSlugs } from '../data/project-slug';
 import { PortfolioProject } from '../models/portfolio-project.model';
-import { toPublicProject } from './project-catalog.service';
+import { isPublicRow, toPublicProject } from './project-catalog.service';
 
 function row(overrides: Partial<PortfolioProject>): PortfolioProject {
   return {
@@ -117,6 +118,20 @@ describe('toPublicProject', () => {
     expect(slugFromTitle('DojoControl')).toBe('dojo-control');
     expect(project.slug).toBe('shape-lab');
     expect(publicSlug({ id: 'abcd-9999', title: 'strikesoft-hub' })).toBe('strikesoft-hub-9999');
+  });
+
+  it('keeps MCP drafts unpublished and off the public index', () => {
+    const draft = buildUnpublishedDraft({
+      title: 'Emblem Forge',
+      description: 'Badge editor notes kept as a draft.',
+      imageUrl: 'https://example.com/cover.webp',
+      technologies: ['Angular'],
+      category: 'web-frontend',
+    });
+    expect(draft.published).toBeFalse();
+    expect(draft.featured).toBeFalse();
+    expect(draft.status).toBe('planned');
+    expect(isPublicRow(row({ id: 'draft-row', title: draft.title, published: false }))).toBeFalse();
   });
 
   it('suggests a readable slug for a compacted name and skips hidden projects', () => {

@@ -16,6 +16,7 @@ export function mapPortfolioProject(row: PortfolioProjectRow): PortfolioProject 
     featured: row.featured,
     status: row.status,
     category: row.category,
+    published: row.published !== false,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     deletedAt: row.deleted_at,
@@ -33,5 +34,6 @@ export function mapPortfolioProjectInputToRow(input: PortfolioProjectInput) {
     featured: input.featured,
     status: input.status,
     category: input.category,
+    published: input.published,
   };
 }

@@ -7,7 +7,7 @@ import { PublicProject } from '../models/public-project.model';
 import { PortfolioProjectService } from './portfolio-project.service';
 import { TranslationService } from './translation.service';
 
-export { toPublicProject };
+export { isPublicRow, toPublicProject };
 
 /**
  * Loads projects once per session and exposes them in the current language,

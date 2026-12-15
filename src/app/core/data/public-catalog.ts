@@ -47,7 +47,10 @@ export function toPublicProject(row: PortfolioProject, lang: Language, curation?
   };
 }
 
-/** Same visibility rule as the public projects page. */
+/** Same visibility rule as the public projects page. Drafts stay off the public index. */
 export function isPublicRow(row: PortfolioProject): boolean {
+  if (row.published === false) {
+    return false;
+  }
   return !PROJECT_CURATION[row.id]?.hidden;
 }

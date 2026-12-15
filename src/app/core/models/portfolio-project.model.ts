@@ -28,6 +28,8 @@ export interface PortfolioProject {
   featured: boolean;
   status: PortfolioProjectStatus;
   category: ProjectCategory;
+  /** False for MCP drafts. Omitted rows are treated as published. */
+  published?: boolean;
   createdAt: string;
   updatedAt: string;
   deletedAt: string | null;
@@ -44,6 +46,7 @@ export interface PortfolioProjectRow {
   featured: boolean;
   status: PortfolioProjectStatus;
   category: ProjectCategory;
+  published?: boolean;
   created_at: string;
   updated_at: string;
   deleted_at: string | null;
@@ -59,6 +62,7 @@ export interface PortfolioProjectInput {
   featured: boolean;
   status: PortfolioProjectStatus;
   category: ProjectCategory;
+  published: boolean;
 }
 
 export interface ProjectTableLabels {
@@ -103,6 +107,7 @@ export interface ProjectFormLabels {
   githubUrl: string;
   liveUrl: string;
   featured: string;
+  published: string;
   status: string;
   category: string;
   save: string;

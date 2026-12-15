@@ -3,6 +3,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
 import { loadProjectEnv, loadSnapshot, projectsIn } from './catalog.ts';
+import { createDraft } from './drafts.ts';
 import {
   copy,
   detailText,
@@ -87,13 +88,13 @@ const server = new McpServer(
   { name: 'web-portafolio', version: '1.1.0' },
   {
     instructions: [
-      'Read-only stdio connector for Hugo Colmenares\' public portfolio. It is not an HTTP server.',
+      'Stdio connector for Hugo Colmenares\' public portfolio (read tools plus one disabled-by-default draft tool). It is not an HTTP server.',
       'language defaults to en when omitted. es returns the Spanish mirror.',
       'Call portfolio_get_overview for profile, services, contact and routes.',
       'Call portfolio_search_projects to find work (query, technology, category, status, featured_only). Cards include live_url.',
       'Then call portfolio_get_project with the readable slug. A misspelled slug returns suggestions, never a hidden project.',
       'Do not invent clients, metrics or links that these tools do not return.',
-      'There is no create, update, or publish tool. Admin writes stay in the Angular app.',
+      'portfolio_create_draft stores an unpublished planned project. It never features or publishes. It stays off until MCP_DRAFTS_ENABLED=1 and an ADMIN login are set. Callers do not pass passwords.',
     ].join(' '),
   },
 );
@@ -304,6 +305,60 @@ server.registerTool(
       return ok(detailText(structuredContent), structuredContent);
     } catch (error) {
       return fail(error instanceof Error ? error.message : 'Failed to load the project.');
+    }
+  },
+);
+
+const categoryInput = z.enum(['web-frontend', 'web-backend', 'web-fullstack', 'mobile', 'desktop', 'other']);
+
+server.registerTool(
+  'portfolio_create_draft',
+  {
+    title: 'Create an unpublished project draft',
+    description: [
+      'Inserts one portfolio project as an unpublished planned draft. The public site and portfolio_search_projects do not list it.',
+      'Use when an agent should hand Hugo a project to review. Do not use it to publish, feature, or edit an existing project.',
+      'Required: title (3-140 chars), description (10-4000 chars), image_url (https), technologies (1-12 labels), category. github_url and live_url are optional https URLs.',
+      'The server forces status planned, featured false and published false. Those fields are not inputs. Calling it twice creates two drafts.',
+      'The tool does nothing until MCP_DRAFTS_ENABLED=1 and MCP_ADMIN_EMAIL / MCP_ADMIN_PASSWORD belong to an ADMIN user. Do not pass passwords as arguments, and do not use the service-role key.',
+      'Example: { "title": "Emblem Forge", "description": "Draft notes for a badge editor.", "image_url": "https://example.com/cover.webp", "technologies": ["Angular"], "category": "web-frontend" }.',
+    ].join(' '),
+    inputSchema: {
+      title: z.string().trim().min(3).max(140),
+      description: z.string().trim().min(10).max(4000),
+      image_url: z.string().trim().describe('https cover URL.'),
+      technologies: z.array(z.string().trim().min(1).max(40)).min(1).max(12),
+      github_url: z.string().trim().optional(),
+      live_url: z.string().trim().optional(),
+      category: categoryInput,
+    },
+    outputSchema: {
+      id: z.string(),
+      slug: z.string(),
+      title: z.string(),
+      category: categoryInput,
+      status: z.literal('planned'),
+      featured: z.literal(false),
+      published: z.literal(false),
+      href: z.null(),
+      note: z.string(),
+    },
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: false,
+      openWorldHint: true,
+    },
+  },
+  async (input) => {
+    try {
+      const draft = await createDraft(input);
+      return ok(
+        `${draft.title} saved as an unpublished draft (${draft.slug}). It is hidden from the public site.`,
+        draft,
+      );
+    } catch (error) {
+      return fail(error instanceof Error ? error.message : 'Draft was not created.');
     }
   },
 );

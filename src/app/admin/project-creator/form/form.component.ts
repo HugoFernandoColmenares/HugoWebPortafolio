@@ -68,6 +68,7 @@ export class ProjectFormComponent {
     githubUrl: ['', [Validators.pattern(/^$|^https:\/\/.+/i)]],
     liveUrl: ['', [Validators.pattern(/^$|^https:\/\/.+/i)]],
     featured: [false],
+    published: [true],
     status: ['planned' as PortfolioProjectStatus, [Validators.required]],
     category: ['web-fullstack' as ProjectCategory, [Validators.required]],
   });
@@ -121,6 +122,7 @@ export class ProjectFormComponent {
           githubUrl: project.githubUrl ?? '',
           liveUrl: project.liveUrl ?? '',
           featured: project.featured,
+          published: project.published !== false,
           status: project.status,
           category: project.category,
         });
@@ -133,6 +135,7 @@ export class ProjectFormComponent {
           githubUrl: '',
           liveUrl: '',
           featured: false,
+          published: true,
           status: 'planned',
           category: 'web-fullstack',
         });
@@ -175,6 +178,7 @@ export class ProjectFormComponent {
       githubUrl: raw.githubUrl.trim() || null,
       liveUrl: raw.liveUrl.trim() || null,
       featured: raw.featured,
+      published: raw.published,
       status: raw.status,
       category: raw.category,
     });
