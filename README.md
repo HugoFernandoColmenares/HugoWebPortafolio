@@ -101,7 +101,7 @@ npm run mcp:check                 # live smoke test
 
 `language` is optional on every tool and defaults to `en` (the source copy). Pass `es` for the Spanish mirror. Search accepts a `technology` filter and each card includes `live_url` when the public site shows one. A missed slug returns nearby public slugs (`dojocontrol` suggests `dojo-control`) and never lists hidden rows.
 
-`portfolio_create_draft` is the only write. It always stores `published: false`, `featured: false` and `status: planned`. It does not insert until `MCP_DRAFTS_ENABLED=1` and `MCP_ADMIN_EMAIL` / `MCP_ADMIN_PASSWORD` identify an ADMIN user. Those values stay in the environment; agents never pass the password. The publishable `NG_APP_SUPABASE_KEY` still cannot insert. Apply `supabase/migrations/20261215170000_portfolio_projects_published.sql` first so RLS hides unpublished rows. A draft stays off the public site until someone checks **Visible on the public site** in the admin project form.
+`portfolio_create_draft` is the only write. It always stores `published: false`, `featured: false` and `status: planned`. It does not insert until `MCP_DRAFTS_ENABLED=1` and `MCP_ADMIN_EMAIL` / `MCP_ADMIN_PASSWORD` identify an ADMIN or MODERATOR user. Those values stay in the environment; agents never pass the password. The publishable `NG_APP_SUPABASE_KEY` still cannot insert. Apply `supabase/migrations/20261215170000_portfolio_projects_published.sql` and `supabase/migrations/20261215181000_moderator_can_create_drafts.sql` first so RLS hides unpublished rows and a MODERATOR can insert only `published = false`. Marking a draft visible stays an ADMIN action in the project form.
 
 | Tool | Use |
 |------|-----|

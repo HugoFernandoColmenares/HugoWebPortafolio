@@ -94,7 +94,7 @@ const server = new McpServer(
       'Call portfolio_search_projects to find work (query, technology, category, status, featured_only). Cards include live_url.',
       'Then call portfolio_get_project with the readable slug. A misspelled slug returns suggestions, never a hidden project.',
       'Do not invent clients, metrics or links that these tools do not return.',
-      'portfolio_create_draft stores an unpublished planned project. It never features or publishes. It stays off until MCP_DRAFTS_ENABLED=1 and an ADMIN login are set. Callers do not pass passwords.',
+      'portfolio_create_draft stores an unpublished planned project. It never features or publishes. It stays off until MCP_DRAFTS_ENABLED=1 and an ADMIN or MODERATOR login are set. Callers do not pass passwords.',
     ].join(' '),
   },
 );
@@ -320,7 +320,7 @@ server.registerTool(
       'Use when an agent should hand Hugo a project to review. Do not use it to publish, feature, or edit an existing project.',
       'Required: title (3-140 chars), description (10-4000 chars), image_url (https), technologies (1-12 labels), category. github_url and live_url are optional https URLs.',
       'The server forces status planned, featured false and published false. Those fields are not inputs. Calling it twice creates two drafts.',
-      'The tool does nothing until MCP_DRAFTS_ENABLED=1 and MCP_ADMIN_EMAIL / MCP_ADMIN_PASSWORD belong to an ADMIN user. Do not pass passwords as arguments, and do not use the service-role key.',
+      'The tool does nothing until MCP_DRAFTS_ENABLED=1 and MCP_ADMIN_EMAIL / MCP_ADMIN_PASSWORD belong to an ADMIN or MODERATOR user. A MODERATOR can only insert unpublished drafts. Do not pass passwords as arguments, and do not use the service-role key.',
       'Example: { "title": "Emblem Forge", "description": "Draft notes for a badge editor.", "image_url": "https://example.com/cover.webp", "technologies": ["Angular"], "category": "web-frontend" }.',
     ].join(' '),
     inputSchema: {

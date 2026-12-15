@@ -381,7 +381,7 @@ After any **significant change** (new feature area, routing change, new service,
 
 `mcp/server.ts` is a stdio MCP server so other agents can read the public portfolio without scraping the SPA.
 
-- Read tools are overview, project search, and one project by slug. `portfolio_create_draft` is the only write: it inserts `published = false`, `featured = false` and `status = planned`, and only after `MCP_DRAFTS_ENABLED` plus an ADMIN password. There is no HTTP listener and no service-role key.
+- Read tools are overview, project search, and one project by slug. `portfolio_create_draft` is the only write: it inserts `published = false`, `featured = false` and `status = planned`, and only after `MCP_DRAFTS_ENABLED` plus an ADMIN or MODERATOR password. `can_create_drafts()` allows both roles. A MODERATOR insert must stay unpublished. There is no HTTP listener and no service-role key.
 - Project rows use the same mapper and `toPublicProject` merge as the public site, including hidden-row filtering. Slugs come from curation, or from the title when a row has none.
 - Profile copy comes from `public-copy.ts` and `about-profile.ts`, not from a second biography. The English level in that copy is B1 until the owner confirms a change.
 - The server reads `NG_APP_SUPABASE_URL` and `NG_APP_SUPABASE_KEY` from the process environment or from `.env` (publishable key only). It must not log credentials or expose general admin writes, the service-role key, contact-message storage, or auth.

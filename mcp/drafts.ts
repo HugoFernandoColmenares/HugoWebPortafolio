@@ -26,7 +26,7 @@ export interface CreatedDraft {
   note: string;
 }
 
-/** Draft writes stay off unless the operator turns them on and supplies an admin login. */
+/** Draft writes stay off unless the operator turns them on and supplies an ADMIN or MODERATOR login. */
 export function draftsEnabled(): boolean {
   const flag = (process.env['MCP_DRAFTS_ENABLED'] ?? '').trim().toLowerCase();
   const enabled = flag === '1' || flag === 'true';
@@ -34,7 +34,7 @@ export function draftsEnabled(): boolean {
 }
 
 function disabledMessage(): string {
-  return 'Draft creation is off. Set MCP_DRAFTS_ENABLED=1 plus MCP_ADMIN_EMAIL and MCP_ADMIN_PASSWORD for an ADMIN user in the environment or .env. Do not use the service-role key. The public NG_APP_SUPABASE_KEY cannot insert rows.';
+  return 'Draft creation is off. Set MCP_DRAFTS_ENABLED=1 plus MCP_ADMIN_EMAIL and MCP_ADMIN_PASSWORD for an ADMIN or MODERATOR user in the environment or .env. Do not use the service-role key. The public NG_APP_SUPABASE_KEY cannot insert rows.';
 }
 
 async function adminClient(): Promise<SupabaseClient> {
@@ -56,10 +56,13 @@ async function adminClient(): Promise<SupabaseClient> {
   if (error || !data.user) {
     throw new Error(`Admin sign-in failed (${error?.message ?? 'no user'}). Check MCP_ADMIN_EMAIL and MCP_ADMIN_PASSWORD. Drafts were not created.`);
   }
-  const { data: admin, error: roleError } = await client.rpc('is_admin');
-  if (roleError || admin !== true) {
+  const { data: allowed, error: roleError } = await client.rpc('can_create_drafts');
+  if (roleError || allowed !== true) {
     await client.auth.signOut();
-    throw new Error('The signed-in account is not an ADMIN. Drafts were not created.');
+    const detail = roleError?.message ? ` (${roleError.message})` : '';
+    throw new Error(
+      `The signed-in account cannot create drafts${detail}. It must be ADMIN or MODERATOR, and can_create_drafts() must exist. Drafts were not created.`,
+    );
   }
   return client;
 }
@@ -86,7 +89,9 @@ export async function createDraft(input: DraftRequest): Promise<CreatedDraft> {
       .select('id, title, status, featured, published, category')
       .single();
     if (error || !data) {
-      throw new Error(`Draft insert failed (${error?.message ?? 'no row'}). Confirm the published column exists and the account is ADMIN.`);
+      throw new Error(
+        `Draft insert failed (${error?.message ?? 'no row'}). Confirm the published column exists and the account is ADMIN or MODERATOR.`,
+      );
     }
     if (data.published !== false || data.featured !== false || data.status !== 'planned') {
       await client.from('portfolio_projects').update({ deleted_at: new Date().toISOString() }).eq('id', data.id);
